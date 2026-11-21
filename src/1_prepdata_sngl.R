@@ -1,4 +1,4 @@
-# Introduction: Prepare AAMNE (v23 or v26) or ICIO (2026) data for decompr
+# Introduction: Prepare AAMNE (v24 or v26) or ICIO (2026) data for decompr
 # ##@## PREAMBLE: Environment ####
 
 #.rs.restartR()
@@ -22,62 +22,26 @@ library(conflicted)
 
 # ##@## PREAMBLE: 2 Settings ####
 NAME <- "R_aamne_decompr"
-PROJECT <- Sys.getenv("AAMNE_PROJECT", "")
-PROJECT_DIR <- Sys.getenv("AAMNE_PROJECT_DIR", ".")
-RAW_DATA <- Sys.getenv("AAMNE_RAW_DATA", "0_data/")
-# source of the yearly CSVs: FALSE = downloaded from the URL lists into RAW_DATA; TRUE = read in place from DATA_SOURCES
-DATA_FROM_SOURCES <- as.logical(Sys.getenv("AAMNE_DATA_FROM_SOURCES", "FALSE"))
-DATA_SOURCES <- Sys.getenv("AAMNE_DATA_SOURCES", "")
-# destination of the pipeline folder (intermediate and final outputs); relative paths start at the project root
-PIPELINE_DIR <- Sys.getenv("AAMNE_PIPELINE_DIR", "2_pipeline")
-
-# Set working directory. Resolve the project root to an absolute path so that
-# repeated setwd() calls (e.g. when scripts are chained via source()) stay
-# stable regardless of the current working directory.
-
-PROJECT_DIR <- normalizePath(file.path(PROJECT_DIR, PROJECT), mustWork = FALSE)
-PROJECT <- ""
-WD_ORIG <- getwd() # original working directory, restored at the end of the script
-setwd(PROJECT_DIR)
-message("[", NAME, "] project root: ", PROJECT_DIR)
-
-# Set up pipeline folder if missing The code below will automatically create a
-# pipeline folder for this code file if it does not exist.
-
-pipeline <- file.path(PIPELINE_DIR, NAME)
-
-if (!dir.exists(pipeline)) {
-  dir.create(pipeline, recursive = TRUE)
-  for (folder in c("out", "store", "tmp")) {
-    dir.create(file.path(pipeline, folder))
-  }
-}
+# settings, project root (working directory), inputs and pipeline folders: src/config.R,
+# sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
+source("src/config.R")
 # ##$##
 
-# version: "aamne23", "aamne26" (aAMNE) or "icio2026" (ICIO, no ownership split); override via env var AAMNE_VERSION
-aamne_version <- Sys.getenv("AAMNE_VERSION", "aamne23")
-path_data_aamne <- paste0(ifelse(aamne_version == "icio2026", "oecd_icio/", "oecd_aamne/"), aamne_version, "/")
-# folder of the yearly CSVs: flat under RAW_DATA; DATA_SOURCES keeps the layout of the OECD downloads (gmrio/, ICIO: gmrio/CurrentPrices/)
-path_data_aamne <- if (DATA_FROM_SOURCES) {
-  paste0(DATA_SOURCES, path_data_aamne, "gmrio/", ifelse(aamne_version == "icio2026", "CurrentPrices/", ""))
-} else paste0(RAW_DATA, path_data_aamne)
-
 ##### OECD LABELS for VECTORS OF MATRICES
-vctr_aamne23_io_fnldmnd <- c("HFCE","NONRES","NPISH","GGFC","GFCF","INVNT")
-vctr_aamne23_io_govatax <- c("GVA","TAXSUB","GO")
+vctr_aamne24_io_fnldmnd <- c("HFCE","NONRES","NPISH","GGFC","GFCF","INVNT")
+vctr_aamne24_io_govatax <- c("GVA","TAXSUB","GO")
 
 vctr_aamne26_io_fnldmnd <- c("HFCE","NPISH","GGFC","GFCF","INVNT","DPABR")
 vctr_aamne26_io_govatax <- c("GVA","TAXSUB","GO")
 
-vctr_aamne_io_fnldmnd <- union(vctr_aamne23_io_fnldmnd, vctr_aamne26_io_fnldmnd)
-vctr_aamne_io_govatax <- union(vctr_aamne23_io_govatax, vctr_aamne26_io_govatax)
+vctr_aamne_io_fnldmnd <- union(vctr_aamne24_io_fnldmnd, vctr_aamne26_io_fnldmnd)
+vctr_aamne_io_govatax <- union(vctr_aamne24_io_govatax, vctr_aamne26_io_govatax)
 # final demand labels of the selected version (icio2026 has the aamne26 labels)
-vctr_aamne_vrsn_io_fnldmnd <- if (aamne_version == "aamne23") vctr_aamne23_io_fnldmnd else vctr_aamne26_io_fnldmnd
+vctr_aamne_vrsn_io_fnldmnd <- if (aamne_version == "aamne24") vctr_aamne24_io_fnldmnd else vctr_aamne26_io_fnldmnd
 
 ###### INITIATE LOOP
-# years available in the raw CSV data: AAMNE_ICIO<YYYY>.csv, <YYYY>_SML.csv, <YYYY>_PROJECTED.csv
-vctr_allyears <- sort(unique(sub("^(AAMNE_ICIO)?([0-9]{4}).*$", "\\2", list.files(
-  path = path_data_aamne, pattern = "^(AAMNE_ICIO)?[0-9]{4}(_SML|_PROJECTED)?\\.csv$"))))
+# years of the yearly CSVs in path_data_aamne (vctr_datayears, src/config.R)
+vctr_allyears <- vctr_datayears
 for(i in vctr_allyears){ # START of loop
 Sys.sleep(0.5)
 print(i)
@@ -92,7 +56,7 @@ cat("\n")
 
 aamne_io_i <- list.files(
   path = path_data_aamne,
-  pattern = paste0("^(AAMNE_ICIO)?", i, "(_SML|_PROJECTED)?\\.csv$"),
+  pattern = sprintf(pattern_data, i),
   full.names = TRUE)
 #
 if (length(aamne_io_i) == 0) {
@@ -109,24 +73,24 @@ aamne_io_i_tbl<-readr::read_csv(aamne_io_i)
 # rows: countries x 2 ownership types x 41 sectors (ICIO: countries x 50 sectors), plus 3 aggregate rows
 # columns: row names, one per sector row, countries x 6 final demand components (ICIO: plus total output)
 dim_aamne <- switch(aamne_version,
-  aamne23 = c(6317, 6777), # 77 countries
+  aamne24 = c(6317, 6777), # 77 countries
   aamne26 = c(6645, 7129), # 81 countries
   icio2026 = c(4053, 4538)) # 81 countries
 
-if (aamne_version %in% c("aamne23","aamne26") && all(dim(aamne_io_i_tbl) == dim_aamne)) {
-  # sector codes with an underscore are renamed (D35_E36T39 = D35TE36T39) in column names and
+if (aamne_version %in% c("aamne24","aamne26") && all(dim(aamne_io_i_tbl) == dim_aamne)) {
+  # sector code D35E36T39 (readme-aamne.xlsx: D35_E36T39) takes the CSV code D35TE36T39 in column names and
   # row labels, so that separate() below does not split them
   aamne_io_i_tbl <- aamne_io_i_tbl %>%
     rename(cntry_own_sctr="...1") %>%
-    dplyr::rename_with(~ stringr::str_replace_all(.x, "D35_E36T39", "D35TE36T39")) %>%
-    dplyr::mutate(cntry_own_sctr = stringr::str_replace_all(cntry_own_sctr, "D35_E36T39", "D35TE36T39")) %>%
+    dplyr::rename_with(~ stringr::str_replace_all(.x, "D35_?E36T39", "D35TE36T39")) %>%
+    dplyr::mutate(cntry_own_sctr = stringr::str_replace_all(cntry_own_sctr, "D35_?E36T39", "D35TE36T39")) %>%
     tidyr::separate(
       cntry_own_sctr,
       into = c("cntry","ownrshp","sctr"),
       sep = "_", extra = "merge")
 } else if (aamne_version == "icio2026" && all(dim(aamne_io_i_tbl) == dim_aamne)) {
-  # ICIO: no ownership split; row names in "V1" (SML) or "id" (PROJECTED);
-  # the last row and column report total output: "OUT" (SML) or "TOTAL" (PROJECTED)
+  # ICIO: no ownership split; row names in "V1" (SML) or "id" (PROJECTED, PYP);
+  # the last row and column report total output: "OUT" (SML) or "TOTAL" (PROJECTED, PYP)
   # aggregate rows take the aAMNE labels: TLS = TAXSUB, VA = GVA, OUT/TOTAL = GO
   # sector codes with an underscore are renamed (J62_63 = J62T63, C17_18 = C17T18) in column names and
   # row labels, so that separate() below does not split them
@@ -484,43 +448,43 @@ if (go_reldiff > 1e-5 || gva_reldiff > 1e-5) {
 # countries_aamne
 saveRDS(countries_aamne,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_countries_",i,".rds"))
 
 # industries_aamne
 saveRDS(industries_aamne,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_industries_",i,".rds"))
 
 # aamne_z_i_matrix
 saveRDS(aamne_z_i_matrix,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_z_",i,"_matrix.rds"))
 
 # aamne_f_i_matrix
 saveRDS(aamne_f_i_matrix,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_f_",i,"_matrix.rds"))
 
 # aamne_go_i_vector
 saveRDS(aamne_go_i_vector,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_go_",i,"_vector.rds"))
 
 # aamne_va_i_vector
 saveRDS(aamne_va_i_vector,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_va_",i,"_vector.rds"))
 
 # aamne_gva_i_vector
 saveRDS(aamne_gva_i_vector,
   file=paste0(
-    file.path(pipeline, "tmp",""),
+    file.path(path_tmp,""),
     "data_aamne_gva_",i,"_vector.rds"))
 
 # ##$##

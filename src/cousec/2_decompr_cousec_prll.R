@@ -26,53 +26,16 @@ library(conflicted)
 
 # ##@## PREAMBLE: 2 Settings ####
 NAME <- "R_aamne_decompr_cousec"
-PROJECT <- Sys.getenv("AAMNE_PROJECT", "")
-PROJECT_DIR <- Sys.getenv("AAMNE_PROJECT_DIR", ".")
-RAW_DATA <- Sys.getenv("AAMNE_RAW_DATA", "0_data/")
-# source of the yearly CSVs: FALSE = downloaded from the URL lists into RAW_DATA; TRUE = read in place from DATA_SOURCES
-DATA_FROM_SOURCES <- as.logical(Sys.getenv("AAMNE_DATA_FROM_SOURCES", "FALSE"))
-DATA_SOURCES <- Sys.getenv("AAMNE_DATA_SOURCES", "")
-# destination of the pipeline folder (intermediate and final outputs); relative paths start at the project root
-PIPELINE_DIR <- Sys.getenv("AAMNE_PIPELINE_DIR", "2_pipeline")
-
-
-# Set working directory. Resolve the project root to an absolute path so that
-# repeated setwd() calls (e.g. when scripts are chained via source()) stay
-# stable regardless of the current working directory.
-
-PROJECT_DIR <- normalizePath(file.path(PROJECT_DIR, PROJECT), mustWork = FALSE)
-PROJECT <- ""
-WD_ORIG <- getwd() # original working directory, restored at the end of the script
-setwd(PROJECT_DIR)
-message("[", NAME, "] project root: ", PROJECT_DIR)
-
-# Set up pipeline folder if missing The code below will automatically create a
-# pipeline folder for this code file if it does not exist.
-
-pipeline <- file.path(PIPELINE_DIR, NAME)
-
-if (!dir.exists(pipeline)) {
-  dir.create(pipeline, recursive = TRUE)
-  for (folder in c("out", "store", "tmp")) {
-    dir.create(file.path(pipeline, folder))
-  }
-}
+# settings, project root (working directory), inputs and pipeline folders: src/config.R,
+# sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
+source("src/config.R")
 # ##$##
 
 # ##@## CODES | VECTORS: codes and vectors for sectors
 
 # ##@## DATA: sector codes
 
-# version: "aamne23", "aamne26" (aAMNE) or "icio2026" (ICIO, no ownership split); override via env var AAMNE_VERSION
-# copy the matching classification CSV from data_urls/ into 0_data/
-aamne_version <- Sys.getenv("AAMNE_VERSION", "aamne23")
-# aamne23 and aamne26 share the V23 classification (same 41 sector codes)
-file_codes_sector <- paste0(
-  "codes_sector_oecd_",
-  ifelse(aamne_version == "icio2026", "icio2026", "aamneV23"),
-  "_classification.csv"
-)
-
+# classification CSV of AAMNE_VERSION (file_codes_sector, src/config.R): copy it from data_urls/ into 0_data/
 codes_sector_aamne_all <- read_csv(paste0(RAW_DATA, file_codes_sector))
 #glimpse(codes_sector_aamne_all)
 
@@ -188,47 +151,13 @@ func_xstring <- function(original_string, char_insert = "x") {
   return(new_string)
 }
 
-#setup parallel backend: one worker per 4 GB of RAM, after reserving 2 GB (at least 1)
-ram_gb <- if (file.exists("/proc/meminfo")) {
-  as.numeric(gsub(
-    "\\D",
-    "",
-    grep("MemTotal", readLines("/proc/meminfo"), value = TRUE)
-  )) /
-    1024^2
-} else {
-  as.numeric(system("sysctl -n hw.memsize", intern = TRUE)) / 1024^3
-}
-cl <- makeCluster(max(1, floor((ceiling(ram_gb) - 2) / 4)), outfile = "")
+#setup parallel backend: one worker per gb_per_worker GB of RAM (src/config.R: 10 aAMNE, 5 ICIO), after reserving 2 GB (at least 1)
+cl <- makeCluster(func_n_workers(gb_per_worker), outfile = "")
 registerDoParallel(cl)
 
-path_data_aamne <- paste0(
-  ifelse(aamne_version == "icio2026", "oecd_icio/", "oecd_aamne/"),
-  aamne_version,
-  "/"
-)
-# folder of the yearly CSVs: flat under RAW_DATA; DATA_SOURCES keeps the layout of the OECD downloads (gmrio/, ICIO: gmrio/CurrentPrices/)
-path_data_aamne <- if (DATA_FROM_SOURCES) {
-  paste0(
-    DATA_SOURCES,
-    path_data_aamne,
-    "gmrio/",
-    ifelse(aamne_version == "icio2026", "CurrentPrices/", "")
-  )
-} else {
-  paste0(RAW_DATA, path_data_aamne)
-}
-
 ###### INITIATE LOOP
-# years available in the raw CSV data: AAMNE_ICIO<YYYY>.csv, <YYYY>_SML.csv, <YYYY>_PROJECTED.csv
-vctr_allyears <- sort(unique(sub(
-  "^(AAMNE_ICIO|ICIO_PYP_)?([0-9]{4}).*$",
-  "\\2",
-  list.files(
-    path = path_data_aamne,
-    pattern = "^(AAMNE_ICIO|ICIO_PYP_)?[0-9]{4}(_SML|_PROJECTED)?\\.csv$"
-  )
-)))
+# years of the yearly CSVs in path_data_aamne (vctr_datayears, src/config.R)
+vctr_allyears <- vctr_datayears
 
 message(
   "[",
@@ -253,7 +182,7 @@ invisible(
 
       # ##@## check data availability
       data_avlblty_i <- list.files(
-        path = paste0(file.path(PIPELINE_DIR, "R_aamne_decompr", "tmp")),
+        path = path_prepdata,
         pattern = paste0("^.*", i, "\\.rds$"),
         full.names = TRUE
       )
@@ -263,7 +192,7 @@ invisible(
           "Data unavailable for year ",
           i,
           ": no data-prep output in ",
-          file.path(PIPELINE_DIR, "R_aamne_decompr", "tmp", "")
+          file.path(path_prepdata, "")
         )
         return(NULL)
       }
@@ -271,10 +200,7 @@ invisible(
 
       # ##@## Load data
       countries_aamne <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_countries_",
@@ -283,10 +209,7 @@ invisible(
       ))
       #
       industries_aamne <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_industries_",
@@ -311,10 +234,7 @@ invisible(
       }
       #
       aamne_z_i_matrix <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_z_",
@@ -323,10 +243,7 @@ invisible(
       ))
       #
       aamne_f_i_matrix <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_f_",
@@ -335,10 +252,7 @@ invisible(
       ))
       #
       aamne_go_i_vector <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_go_",
@@ -347,10 +261,7 @@ invisible(
       ))
       #
       aamne_va_i_vector <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_va_",
@@ -359,10 +270,7 @@ invisible(
       ))
       #
       aamne_gva_i_vector <- readRDS(paste0(
-        file.path(
-          PIPELINE_DIR,
-          "R_aamne_decompr",
-          "tmp",
+        file.path(path_prepdata,
           ""
         ),
         "data_aamne_gva_",
@@ -466,7 +374,7 @@ invisible(
         saveRDS(
           decomp_aamne_sctr_aggregates_i_wwz,
           file = paste0(
-            file.path(pipeline, "store", ""),
+            file.path(path_store, ""),
             "decomp_aamne_",
             name_sctr_aggregates,
             "_",
@@ -531,7 +439,7 @@ invisible(
         saveRDS(
           decomp_aamne_sctr_aggregates_i_wwz,
           file = paste0(
-            file.path(pipeline, "store", ""),
+            file.path(path_store, ""),
             "decomp_aamne_",
             name_sctr_aggregates,
             "_",
@@ -576,7 +484,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   name_sctr_aggregates <- vctr_sctr_aggregates[idx, ]$"names"[[1]]
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
-  setwd(file.path(pipeline, "store"))
+  setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load <- list.files(
     pattern = paste0("decomp_aamne_", name_sctr_aggregates, "_[0-9]{4}_wwz.rds")
   )
@@ -599,8 +507,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
       ungroup() %>%
       tibble::add_column(updated = Sys.Date()),
     file = file.path(
-      pipeline,
-      "out",
+      path_out,
       paste0("decomp_aamne_", name_sctr_aggregates, "_wwz.rds")
     )
   )
@@ -616,7 +523,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   name_sctr_aggregates <- func_xstring(vctr_sctr_aggregates[idx, ]$"names"[[1]])
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
-  setwd(file.path(pipeline, "store"))
+  setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load <- list.files(
     pattern = paste0("decomp_aamne_", name_sctr_aggregates, "_[0-9]{4}_wwz.rds")
   )
@@ -639,8 +546,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
       ungroup() %>%
       tibble::add_column(updated = Sys.Date()),
     file = file.path(
-      pipeline,
-      "out",
+      path_out,
       paste0("decomp_aamne_", name_sctr_aggregates, "_wwz.rds")
     )
   )

@@ -16,15 +16,17 @@ sudo apt autoremove -qq -y
 # Set the variable
 project_name="r_aamne_wwz"
 
-# Data version: aamne23 (default), aamne26 or icio2026; set AAMNE_VERSION before running to override
-aamne_version="${AAMNE_VERSION:-aamne23}"
+# Data version: aamne24 (default), aamne26 or icio2026; set AAMNE_VERSION before running to override
+# (this script runs before R is installed, so it reads the variables itself rather than through src/config.R)
+aamne_version="${AAMNE_VERSION:-aamne24}"
 case "$aamne_version" in
-  aamne23)  data_dir="oecd_aamne/aamne23";  url_file="url_aamne23.txt"; csv_members=('*.csv') ;;
+  aamne24)  data_dir="oecd_aamne/aamne24";  url_file="";               csv_members=('*.csv') ;;
   aamne26)  data_dir="oecd_aamne/aamne26";  url_file="url_aamne26.txt"; csv_members=('*.csv') ;;
   icio2026) data_dir="oecd_icio/icio2026";  url_file="url_icio26.txt";  csv_members=('*_SML.csv' '*_PROJECTED.csv') ;;
   *) echo "Unknown AAMNE_VERSION: $aamne_version"; exit 1 ;;
 esac
-# csv_members: yearly tables to extract (ICIO: current-price tables only, not the PYP tables)
+# csv_members: yearly tables to extract (ICIO: current-price tables, or the PYP tables with AAMNE_ICIO_PRICES=PYP)
+[ "$aamne_version" = "icio2026" ] && [ "${AAMNE_ICIO_PRICES:-CurrentPrices}" = "PYP" ] && csv_members=('*ICIO_PYP_*.csv')
 
 # Create directory structure to download data
 cd ~ && sudo mkdir -p 0_scripts "${project_name}"
@@ -33,8 +35,13 @@ sudo chown "$USER":"$USER" ~/0_scripts
 cd ~/"${project_name}" && sudo mkdir 0_data 1_code 2_pipeline 3_output
 
 # Data inputs: downloaded from the URL list (default), or read in place from AAMNE_DATA_SOURCES
-# when AAMNE_DATA_FROM_SOURCES=TRUE (nothing is downloaded)
-if [ "${AAMNE_DATA_FROM_SOURCES:-FALSE}" != "TRUE" ]; then
+# when AAMNE_DATA_FROM_SOURCES is TRUE (R's spellings TRUE, true, True, T; nothing is downloaded);
+# aamne24 has no URL list in data_urls/, so its yearly CSVs are placed by hand or read in place
+if [[ "${AAMNE_DATA_FROM_SOURCES:-FALSE}" =~ ^(TRUE|true|True|T)$ ]]; then
+  echo "AAMNE_DATA_FROM_SOURCES is TRUE: the yearly CSVs are read in place from AAMNE_DATA_SOURCES"
+elif [ -z "$url_file" ]; then
+  echo "No URL list for $aamne_version: place its yearly CSVs in ~/${project_name}/0_data/${data_dir}/, or read them in place with AAMNE_DATA_FROM_SOURCES=TRUE"
+else
 
 # Change to the data directory and create subdirectory for the data of the selected version
 cd ./0_data && sudo mkdir -p ./"${data_dir}" && cd ./"${data_dir}"
@@ -76,8 +83,9 @@ fi
 # Download sector classification CSVs into 0_data
 # (required by the cousec and indexed scripts, which read them from 0_data/)
 cd ~/"${project_name}"/0_data
-sudo wget -O codes_sector_oecd_aamneV23_classification.csv https://raw.githubusercontent.com/mmvvff/aamne_decompr/main/data_urls/codes_sector_oecd_aamneV23_classification.csv
-sudo wget -O codes_sector_oecd_icio2026_classification.csv https://raw.githubusercontent.com/mmvvff/aamne_decompr/main/data_urls/codes_sector_oecd_icio2026_classification.csv
+for csv_codes in aamneV24 aamneV26 icioV26; do
+  sudo wget -O codes_sector_oecd_"$csv_codes"_classification.csv https://raw.githubusercontent.com/mmvvff/aamne_decompr/main/data_urls/codes_sector_oecd_"$csv_codes"_classification.csv
+done
 
 #
 cd ~

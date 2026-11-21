@@ -24,60 +24,18 @@ library(conflicted)
 
 # ##@## PREAMBLE: 2 Settings ####
 NAME <- "R_aamne_decompr_cou"
-PROJECT <- Sys.getenv("AAMNE_PROJECT", "")
-PROJECT_DIR <- Sys.getenv("AAMNE_PROJECT_DIR", ".")
-RAW_DATA <- Sys.getenv("AAMNE_RAW_DATA", "0_data/")
-# source of the yearly CSVs: FALSE = downloaded from the URL lists into RAW_DATA; TRUE = read in place from DATA_SOURCES
-DATA_FROM_SOURCES <- as.logical(Sys.getenv("AAMNE_DATA_FROM_SOURCES", "FALSE"))
-DATA_SOURCES <- Sys.getenv("AAMNE_DATA_SOURCES", "")
-# destination of the pipeline folder (intermediate and final outputs); relative paths start at the project root
-PIPELINE_DIR <- Sys.getenv("AAMNE_PIPELINE_DIR", "2_pipeline")
-
-
-# Set working directory. Resolve the project root to an absolute path so that
-# repeated setwd() calls (e.g. when scripts are chained via source()) stay
-# stable regardless of the current working directory.
-
-PROJECT_DIR <- normalizePath(file.path(PROJECT_DIR, PROJECT), mustWork = FALSE)
-PROJECT <- ""
-WD_ORIG <- getwd() # original working directory, restored at the end of the script
-setwd(PROJECT_DIR)
-message("[", NAME, "] project root: ", PROJECT_DIR)
-
-# Set up pipeline folder if missing The code below will automatically create a
-# pipeline folder for this code file if it does not exist.
-
-pipeline <- file.path(PIPELINE_DIR, NAME)
-
-if (!dir.exists(pipeline)) {
-  dir.create(pipeline, recursive = TRUE)
-  for (folder in c("out", "store", "tmp")) {
-    dir.create(file.path(pipeline, folder))
-  }
-}
+# settings, project root (working directory), inputs and pipeline folders: src/config.R,
+# sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
+source("src/config.R")
 # ##$##
 
-#setup parallel backend: one worker per 4 GB of RAM, after reserving 2 GB (at least 1)
-ram_gb <- if (file.exists("/proc/meminfo")) {
-  as.numeric(gsub("\\D", "", grep("MemTotal", readLines("/proc/meminfo"), value = TRUE))) / 1024^2
-} else {
-  as.numeric(system("sysctl -n hw.memsize", intern = TRUE)) / 1024^3
-}
-cl <- makeCluster(max(1, floor((ceiling(ram_gb) - 2) / 4)), outfile="")
+#setup parallel backend: one worker per gb_per_worker GB of RAM (src/config.R: 10 aAMNE, 5 ICIO), after reserving 2 GB (at least 1)
+cl <- makeCluster(func_n_workers(gb_per_worker), outfile = "")
 registerDoParallel(cl)
 
-# version: "aamne23", "aamne26" (aAMNE) or "icio2026" (ICIO, no ownership split); override via env var AAMNE_VERSION
-aamne_version <- Sys.getenv("AAMNE_VERSION", "aamne23")
-path_data_aamne <- paste0(ifelse(aamne_version == "icio2026", "oecd_icio/", "oecd_aamne/"), aamne_version, "/")
-# folder of the yearly CSVs: flat under RAW_DATA; DATA_SOURCES keeps the layout of the OECD downloads (gmrio/, ICIO: gmrio/CurrentPrices/)
-path_data_aamne <- if (DATA_FROM_SOURCES) {
-  paste0(DATA_SOURCES, path_data_aamne, "gmrio/", ifelse(aamne_version == "icio2026", "CurrentPrices/", ""))
-} else paste0(RAW_DATA, path_data_aamne)
-
 ###### INITIATE LOOP
-# years available in the raw CSV data: AAMNE_ICIO<YYYY>.csv, <YYYY>_SML.csv, <YYYY>_PROJECTED.csv
-vctr_allyears <- sort(unique(sub("^(AAMNE_ICIO)?([0-9]{4}).*$", "\\2", list.files(
-  path = path_data_aamne, pattern = "^(AAMNE_ICIO)?[0-9]{4}(_SML|_PROJECTED)?\\.csv$"))))
+# years of the yearly CSVs in path_data_aamne (vctr_datayears, src/config.R)
+vctr_allyears <- vctr_datayears
 
 foreach(
   i=vctr_allyears,
@@ -87,43 +45,36 @@ foreach(
 
 # ##@## check data availability
 data_avlblty_i <- list.files(
-  path = paste0(file.path(PIPELINE_DIR,"R_aamne_decompr","tmp")),
+  path = path_prepdata,
   pattern = paste0("^.*", i, "\\.rds$"),
   full.names = TRUE)
 #
 if (length(data_avlblty_i) == 0) {
-    print(paste0("Data unavailable for year ", i, ": no data-prep output in ", file.path(PIPELINE_DIR,"R_aamne_decompr","tmp","")))
+    print(paste0("Data unavailable for year ", i, ": no data-prep output in ", file.path(path_prepdata,"")))
     return(NULL)
   }
 # ##$##
 
 # ##@## Load data
-countries_aamne <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+countries_aamne <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_countries_",i,".rds"))
 #
-industries_aamne <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+industries_aamne <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_industries_",i,".rds"))
 #
-aamne_z_i_matrix <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_z_i_matrix <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_z_",i,"_matrix.rds"))
 #
-aamne_f_i_matrix <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_f_i_matrix <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_f_",i,"_matrix.rds"))
 #
-aamne_go_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_go_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_go_",i,"_vector.rds"))
 #
-aamne_va_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_va_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_va_",i,"_vector.rds"))
 #
-aamne_gva_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_gva_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_gva_",i,"_vector.rds"))
 
 # ##$##
@@ -170,7 +121,7 @@ decomp_aamne_i_wwz <- tibble::tibble(
 
 saveRDS(decomp_aamne_i_wwz,
   file=paste0(
-    file.path(pipeline, "store",""),
+    file.path(path_store,""),
     "decomp_aamne_",i,"_wwz.rds"))
 
 # ##$##
@@ -185,7 +136,7 @@ stopCluster(cl)
 ##### join and export
 
 # ##@## collect estimates: decomp_aamne_wwz
-setwd(file.path(pipeline, "store"))
+setwd(path_store)
 decomp_aamne_wwz_data2load=list.files(pattern=paste0("decomp_aamne_[0-9]{4}_wwz.rds"))
 decomp_aamne_wwz_list=lapply(decomp_aamne_wwz_data2load,readRDS)
 
@@ -200,7 +151,7 @@ glimpse(decomp_aamne_wwz)
 
 saveRDS(decomp_aamne_wwz%>%
   ungroup() %>% tibble::add_column(updated=Sys.Date()),
-  file=file.path(pipeline, "out","decomp_aamne_wwz_cou.rds"))
+  file=file.path(path_out,"decomp_aamne_wwz_cou.rds"))
 
 # ##$##
 

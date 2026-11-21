@@ -15,8 +15,8 @@ cd ~/zipped
 # Remove any existing compressed file with the same name
 [ -f R_aamne_decompr_cousec.tar.gz ] && sudo rm R_aamne_decompr_cousec.tar.gz
 
-# pipeline folder: AAMNE_PIPELINE_DIR (default 2_pipeline); relative paths start at the project root
-pipeline_dir=$(cd ~/r_aamne_wwz && realpath -m "${AAMNE_PIPELINE_DIR:-2_pipeline}")
+# pipeline folder (pipeline_dir) from src/config.R: AAMNE_PIPELINE_DIR (default 2_pipeline); relative paths start at the project root
+eval "$(cd ~/r_aamne_wwz && Rscript src/config.R)"
 
 # Compress the project directory using tar and pigz (parallel gzip)
 # The -9 flag sets maximum compression, and -p $cores specifies the number of cores to use

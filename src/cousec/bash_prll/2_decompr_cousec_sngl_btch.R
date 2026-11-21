@@ -25,46 +25,16 @@ library(conflicted)
 
 # ##@## PREAMBLE: 2 Settings ####
 NAME <- "R_aamne_decompr_cousec"
-PROJECT <- Sys.getenv("AAMNE_PROJECT", "")
-PROJECT_DIR <- Sys.getenv("AAMNE_PROJECT_DIR", ".")
-RAW_DATA <- Sys.getenv("AAMNE_RAW_DATA", "0_data/")
-# destination of the pipeline folder (intermediate and final outputs); relative paths start at the project root
-PIPELINE_DIR <- Sys.getenv("AAMNE_PIPELINE_DIR", "2_pipeline")
-
-
-# Set working directory. Resolve the project root to an absolute path so that
-# repeated setwd() calls (e.g. when scripts are chained via source()) stay
-# stable regardless of the current working directory.
-
-PROJECT_DIR <- normalizePath(file.path(PROJECT_DIR, PROJECT), mustWork = FALSE)
-PROJECT <- ""
-setwd(PROJECT_DIR)
-message("[", NAME, "] project root: ", PROJECT_DIR)
-
-# Set up pipeline folder if missing The code below will automatically create a
-# pipeline folder for this code file if it does not exist.
-
-pipeline <- file.path(PIPELINE_DIR, NAME)
-
-if (!dir.exists(pipeline)) {
-  dir.create(pipeline, recursive = TRUE)
-  for (folder in c("out", "store", "tmp")) {
-    dir.create(file.path(pipeline, folder))
-  }
-}
+# settings, project root (working directory), inputs and pipeline folders: src/config.R,
+# sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
+source("src/config.R")
 # ##$##
 
 # ##@## CODES | VECTORS: codes and vectors for sectors
 
 # ##@## DATA: sector codes
 
-# version: "aamne23", "aamne26" (aAMNE) or "icio2026" (ICIO, no ownership split); override via env var AAMNE_VERSION
-# copy the matching classification CSV from data_urls/ into 0_data/
-aamne_version <- Sys.getenv("AAMNE_VERSION", "aamne23")
-# aamne23 and aamne26 share the V23 classification (same 41 sector codes)
-file_codes_sector <- paste0("codes_sector_oecd_",
-  ifelse(aamne_version == "icio2026", "icio2026", "aamneV23"), "_classification.csv")
-
+# classification CSV of AAMNE_VERSION (file_codes_sector, src/config.R): copy it from data_urls/ into 0_data/
 codes_sector_aamne_all <- read_csv(paste0(RAW_DATA, file_codes_sector))
 #glimpse(codes_sector_aamne_all)
 
@@ -166,23 +136,21 @@ cat("\n")
 
 # ##@## check data availability
 data_avlblty_i <- list.files(
-  path = paste0(file.path(PIPELINE_DIR,"R_aamne_decompr","tmp")),
+  path = path_prepdata,
   pattern = paste0("^.*", i, "\\.rds$"),
   full.names = TRUE)
 #
 if (length(data_avlblty_i) == 0) {
-    print(paste0("Data unavailable for year ", i, ": no data-prep output in ", file.path(PIPELINE_DIR,"R_aamne_decompr","tmp","")))
+    print(paste0("Data unavailable for year ", i, ": no data-prep output in ", file.path(path_prepdata,"")))
     next
   }
 # ##$##
 
 # ##@## Load data
-countries_aamne <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+countries_aamne <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_countries_",i,".rds"))
 #
-industries_aamne <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+industries_aamne <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_industries_",i,".rds"))
 # A's tmp/ files carry no version tag: their sectors must match the CSV rows
 # (ICIO industries have no ownership prefix, so sub() leaves them as they are)
@@ -192,24 +160,19 @@ if (length(sectors_aamne) != nrow(codes_sector_aamne_all)) {
     nrow(codes_sector_aamne_all), " in ", file_codes_sector,
     "; run data prep and cousec with the same AAMNE_VERSION")}
 #
-aamne_z_i_matrix <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_z_i_matrix <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_z_",i,"_matrix.rds"))
 #
-aamne_f_i_matrix <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_f_i_matrix <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_f_",i,"_matrix.rds"))
 #
-aamne_go_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_go_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_go_",i,"_vector.rds"))
 #
-aamne_va_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_va_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_va_",i,"_vector.rds"))
 #
-aamne_gva_i_vector <- readRDS(paste0(file.path(
-  PIPELINE_DIR,"R_aamne_decompr","tmp",""),
+aamne_gva_i_vector <- readRDS(paste0(file.path(path_prepdata,""),
   "data_aamne_gva_",i,"_vector.rds"))
 
 # ##$##
@@ -291,7 +254,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_sctr_aggregates_i_wwz,
     file=paste0(
-      file.path(pipeline, "store",""),
+      file.path(path_store,""),
       "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz.rds"))
 }
 
@@ -331,7 +294,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_sctr_aggregates_i_wwz,
     file=paste0(
-      file.path(pipeline, "store",""),
+      file.path(path_store,""),
       "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz.rds"))
 }
 

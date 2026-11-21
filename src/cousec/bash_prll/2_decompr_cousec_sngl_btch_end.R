@@ -29,46 +29,16 @@ NAME <- "R_aamne_decompr_cousec"
 # 2026-07-15. Outputs produced before the rename remain under
 # 2_pipeline/R_aamne_decompr/{store,out}; this and all cousec scripts now
 # auto-create and use 2_pipeline/R_aamne_decompr_cousec/.
-PROJECT <- Sys.getenv("AAMNE_PROJECT", "")
-PROJECT_DIR <- Sys.getenv("AAMNE_PROJECT_DIR", ".")
-RAW_DATA <- Sys.getenv("AAMNE_RAW_DATA", "0_data/")
-# destination of the pipeline folder (intermediate and final outputs); relative paths start at the project root
-PIPELINE_DIR <- Sys.getenv("AAMNE_PIPELINE_DIR", "2_pipeline")
-
-
-# Set working directory. Resolve the project root to an absolute path so that
-# repeated setwd() calls (e.g. when scripts are chained via source()) stay
-# stable regardless of the current working directory.
-
-PROJECT_DIR <- normalizePath(file.path(PROJECT_DIR, PROJECT), mustWork = FALSE)
-PROJECT <- ""
-setwd(PROJECT_DIR)
-message("[", NAME, "] project root: ", PROJECT_DIR)
-
-# Set up pipeline folder if missing The code below will automatically create a
-# pipeline folder for this code file if it does not exist.
-
-pipeline <- file.path(PIPELINE_DIR, NAME)
-
-if (!dir.exists(pipeline)) {
-  dir.create(pipeline, recursive = TRUE)
-  for (folder in c("out", "store", "tmp")) {
-    dir.create(file.path(pipeline, folder))
-  }
-}
+# settings, project root (working directory), inputs and pipeline folders: src/config.R,
+# sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
+source("src/config.R")
 # ##$##
 
 # ##@## CODES | VECTORS: codes and vectors for sectors
 
 # ##@## DATA: sector codes
 
-# version: "aamne23", "aamne26" (aAMNE) or "icio2026" (ICIO, no ownership split); override via env var AAMNE_VERSION
-# copy the matching classification CSV from data_urls/ into 0_data/
-aamne_version <- Sys.getenv("AAMNE_VERSION", "aamne23")
-# aamne23 and aamne26 share the V23 classification (same 41 sector codes)
-file_codes_sector <- paste0("codes_sector_oecd_",
-  ifelse(aamne_version == "icio2026", "icio2026", "aamneV23"), "_classification.csv")
-
+# classification CSV of AAMNE_VERSION (file_codes_sector, src/config.R): copy it from data_urls/ into 0_data/
 codes_sector_aamne_all <- read_csv(paste0(RAW_DATA, file_codes_sector))
 #glimpse(codes_sector_aamne_all)
 
@@ -178,7 +148,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   name_sctr_aggregates <- vctr_sctr_aggregates[idx,]$"names"[[1]]
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
-  setwd(file.path(pipeline, "store"))
+  setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz.rds"))
   decomp_aamne_name_sctr_aggregates_wwz_list=lapply(decomp_aamne_name_sctr_aggregates_wwz_data2load,readRDS)
 
@@ -193,7 +163,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_name_sctr_aggregates_wwz %>%
     ungroup() %>% tibble::add_column(updated=Sys.Date()),
-    file=file.path(pipeline, "out", paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
+    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
   # ##$##
 }
 
@@ -210,7 +180,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   name_sctr_aggregates <- func_xstring(vctr_sctr_aggregates[idx,]$"names"[[1]])
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
-  setwd(file.path(pipeline, "store"))
+  setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz.rds"))
   decomp_aamne_name_sctr_aggregates_wwz_list=lapply(decomp_aamne_name_sctr_aggregates_wwz_data2load,readRDS)
 
@@ -225,7 +195,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_name_sctr_aggregates_wwz %>%
     ungroup() %>% tibble::add_column(updated=Sys.Date()),
-    file=file.path(pipeline, "out", paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
+    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
   # ##$##
 }
 

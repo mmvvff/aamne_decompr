@@ -18,18 +18,19 @@ To set up R in Ubuntu, you can run the following script directly (use `sudo` if 
 wget -O - https://raw.githubusercontent.com/mmvvff/aamne_decompr/main/src/0_ubuntu_example_run/0_ubuntu_setup_rserver.bash | bash
 ```
 
-This script will install R and necessary dependencies. It also downloads the data of one version: aAMNE 2023 (`aamne23`) by default. For aAMNE 2026 or the ICIO 2026 tables in current prices, set `AAMNE_VERSION` in your shell before this command and keep it set for every command below; the wrappers pass it on to R:
+This script will install R and necessary dependencies. It also downloads the data of the version set in `AAMNE_VERSION`: aAMNE 2026 (`aamne26`) or the ICIO 2026 tables (`icio2026`). The default, aAMNE 2023 updated May 2024 (`aamne24`), has no URL list: place its yearly CSVs in `~/r_aamne_wwz/0_data/oecd_aamne/aamne24/` or read them in place (below). Set `AAMNE_VERSION` in your shell before this command and keep it set for every command below; the wrappers pass it on to R:
 
 ```bash
 export AAMNE_VERSION="aamne26"   # or "icio2026"
 ```
 
-Two more settings work the same way (export them once, before the first command; values without spaces). With `AAMNE_DATA_FROM_SOURCES="TRUE"` nothing is downloaded: the yearly CSVs are read in place from `AAMNE_DATA_SOURCES`, which keeps the layout of the OECD downloads (`<oecd_aamne|oecd_icio>/<version>/gmrio/`, plus `CurrentPrices/` for `icio2026`). `AAMNE_PIPELINE_DIR` moves the pipeline folder (default `~/r_aamne_wwz/2_pipeline`):
+More settings work the same way (export them once, before the first command). With `AAMNE_DATA_FROM_SOURCES="TRUE"` nothing is downloaded: the yearly CSVs are read in place from `AAMNE_DATA_SOURCES`, which keeps the layout of the OECD downloads (`<oecd_aamne|oecd_icio>/<version>/gmrio/`, plus `CurrentPrices/` for `icio2026`, or `PYP/` with `AAMNE_ICIO_PRICES="PYP"`). `AAMNE_PIPELINE_DIR` moves the pipeline folder (default `~/r_aamne_wwz/2_pipeline`):
 
 ```bash
 export AAMNE_DATA_FROM_SOURCES="TRUE"
 export AAMNE_DATA_SOURCES="/mnt/oecd_datasets/"   # with trailing slash
 export AAMNE_PIPELINE_DIR="/mnt/aamne_pipeline"
+export AAMNE_ICIO_PRICES="PYP"                 # icio2026 only; default "CurrentPrices"
 ```
 
 ### 2. Preparing the data
@@ -48,7 +49,7 @@ There are two methods to run the scripts:
 
 ### Method 1: Parallel Execution using R
 
-This method uses R's `parallel` package to run scripts in parallel. Note that this might yield issues depending on your server configuration. The cluster runs one worker (one year) per 10 GB of RAM after reserving 2 GB, at least 1, over the years found in the raw CSV files.
+This method uses R's `parallel` package to run scripts in parallel. Note that this might yield issues depending on your server configuration. The cluster runs one worker (one year) per 10 GB of RAM for aAMNE data or 5 GB for ICIO data (the data source follows the yearly file names), after reserving 2 GB, at least 1, over the years found in the raw CSV files.
 
 To run scripts in parallel (use `sudo` if necessary):
 
@@ -75,7 +76,7 @@ cd ~/0_scripts
 nano 2_decompr_cou_sngl_btch_2000-2002_output.log
 ```
 
-Batches are sized on the server: the years come from the raw CSV files, `(RAM GB - 2) / 10` batches run at a time (at least 1), and each batch covers the years divided evenly over those slots, capped at 3. Remaining batches are queued. Each log is named after the first and last year of its batch.
+Batches are sized on the server: the years come from the raw CSV files, `(RAM GB - 2) / 10` batches for aAMNE data (`/ 5` for ICIO data) run at a time (at least 1), and each batch covers the years divided evenly over those slots, capped at 3. Remaining batches are queued. Each log is named after the first and last year of its batch.
 
 These scripts take ~120 minutes per year, so plan accordingly.
 
@@ -100,5 +101,5 @@ sudo wget -O - https://raw.githubusercontent.com/mmvvff/aamne_decompr/main/src/0
 - Always verify the contents of scripts before running them, especially when using `wget` to download and execute in one command.
 - Monitor the execution of background processes using log reports.
 - Choose the execution method based on your server capabilities and project requirements.
-- Wrappers start R from `~/r_aamne_wwz`, so the scripts' default project root (`AAMNE_PROJECT_DIR="."`) is the server project folder.
+- Wrappers start R from `~/r_aamne_wwz`, so the scripts' default project root (`AAMNE_PROJECT_DIR="."`) is the server project folder. The wrappers that start R, and the batch dispatcher, also download `src/config.R` into `~/r_aamne_wwz/src/`; every R script sources it for its settings, inputs and pipeline folders.
 - Every wrapper and dispatcher runs R with `sudo`, so files under `~/r_aamne_wwz` are root-owned. Setup gives `~/0_scripts` to your user so your shell can write the logs; on a server set up earlier, run `sudo chown "$USER":"$USER" ~/0_scripts` once.

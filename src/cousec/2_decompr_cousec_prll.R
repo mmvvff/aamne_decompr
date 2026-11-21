@@ -25,7 +25,7 @@ library(conflicted)
 # ##$##
 
 # ##@## PREAMBLE: 2 Settings ####
-NAME <- "R_aamne_decompr_cousec"
+NAME <- "R_aamne_decompr"
 # settings, project root (working directory), inputs and pipeline folders: src/config.R,
 # sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
 source("src/config.R")
@@ -200,18 +200,14 @@ invisible(
 
       # ##@## Load data
       countries_aamne <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_countries_",
         i,
         ".rds"
       ))
       #
       industries_aamne <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_industries_",
         i,
         ".rds"
@@ -234,45 +230,35 @@ invisible(
       }
       #
       aamne_z_i_matrix <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_z_",
         i,
         "_matrix.rds"
       ))
       #
       aamne_f_i_matrix <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_f_",
         i,
         "_matrix.rds"
       ))
       #
       aamne_go_i_vector <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_go_",
         i,
         "_vector.rds"
       ))
       #
       aamne_va_i_vector <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_va_",
         i,
         "_vector.rds"
       ))
       #
       aamne_gva_i_vector <- readRDS(paste0(
-        file.path(path_prepdata,
-          ""
-        ),
+        file.path(path_prepdata, ""),
         "data_aamne_gva_",
         i,
         "_vector.rds"
@@ -379,7 +365,7 @@ invisible(
             name_sctr_aggregates,
             "_",
             i,
-            "_wwz.rds"
+            "_wwz_cousec.rds"
           )
         )
       }
@@ -444,7 +430,7 @@ invisible(
             name_sctr_aggregates,
             "_",
             i,
-            "_wwz.rds"
+            "_wwz_cousec.rds"
           )
         )
       }
@@ -486,7 +472,11 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
   setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load <- list.files(
-    pattern = paste0("decomp_aamne_", name_sctr_aggregates, "_[0-9]{4}_wwz.rds")
+    pattern = paste0(
+      "decomp_aamne_",
+      name_sctr_aggregates,
+      "_[0-9]{4}_wwz_cousec.rds"
+    )
   )
   decomp_aamne_name_sctr_aggregates_wwz_list <- lapply(
     decomp_aamne_name_sctr_aggregates_wwz_data2load,
@@ -508,7 +498,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
       tibble::add_column(updated = Sys.Date()),
     file = file.path(
       path_out,
-      paste0("decomp_aamne_", name_sctr_aggregates, "_wwz.rds")
+      paste0("decomp_aamne_", name_sctr_aggregates, "_wwz_cousec.rds")
     )
   )
   # ##$##
@@ -525,7 +515,11 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
   setwd(path_store)
   decomp_aamne_name_sctr_aggregates_wwz_data2load <- list.files(
-    pattern = paste0("decomp_aamne_", name_sctr_aggregates, "_[0-9]{4}_wwz.rds")
+    pattern = paste0(
+      "decomp_aamne_",
+      name_sctr_aggregates,
+      "_[0-9]{4}_wwz_cousec.rds"
+    )
   )
   decomp_aamne_name_sctr_aggregates_wwz_list <- lapply(
     decomp_aamne_name_sctr_aggregates_wwz_data2load,
@@ -547,7 +541,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
       tibble::add_column(updated = Sys.Date()),
     file = file.path(
       path_out,
-      paste0("decomp_aamne_", name_sctr_aggregates, "_wwz.rds")
+      paste0("decomp_aamne_", name_sctr_aggregates, "_wwz_cousec.rds")
     )
   )
   # ##$##

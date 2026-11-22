@@ -96,7 +96,7 @@ The choice between versions depends on the researcher's judgment and specific re
 
    - Alternatively, if you are interested in revealing the VA content via backward linkages with a special focus on certain sectors (e.g., only tradable sectors), choose this [subset of scripts](https://github.com/mmvvff/aamne_decompr/tree/main/src/cousec). These scripts help reveal the VA contributions from a specific sector of origin (source of VA) to each destination sector (users of VA) covered in the aAMNE database. To accomplish this, these scripts modify the inputs feeding into `decompr`. Please look closely at the [example provided](src/0_ubuntu_example_run/example-decompr-cousec-readme.md).
 
-5. The main results are saved under `2_pipeline/<NAME>/out/` (or `<AAMNE_PIPELINE_DIR>/<NAME>/out/`), where `<NAME>` is the pipeline name set in each script (e.g., `2_pipeline/R_aamne_decompr_cou/out/` for the country-level decomposition).
+5. The main results are saved under `2_pipeline/<NAME>/out/` (or `<AAMNE_PIPELINE_DIR>/<NAME>/out/`), where `<NAME>` is the pipeline name set in each script (e.g., `2_pipeline/R_aamne_decompr/out/` for the country-level and sector-focused decompositions, which share the folder with data preparation; their files end `_wwz_cou.rds` and `_wwz_cousec.rds`).
 
 ## Notes for researchers
 

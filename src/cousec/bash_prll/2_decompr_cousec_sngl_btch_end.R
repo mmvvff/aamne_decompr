@@ -24,11 +24,11 @@ library(conflicted)
 # ##$##
 
 # ##@## PREAMBLE: 2 Settings ####
-NAME <- "R_aamne_decompr_cousec"
-# NOTE: pipeline dir renamed from "R_aamne_decompr" (shared with data prep) on
-# 2026-07-15. Outputs produced before the rename remain under
-# 2_pipeline/R_aamne_decompr/{store,out}; this and all cousec scripts now
-# auto-create and use 2_pipeline/R_aamne_decompr_cousec/.
+NAME <- "R_aamne_decompr"
+# NOTE: cou, cousec and data prep share the pipeline dir "R_aamne_decompr" since
+# 2026-11-21; cousec files end _wwz_cousec.rds. Outputs produced earlier remain
+# under 2_pipeline/R_aamne_decompr_cousec/{store,out} (named *_wwz.rds) and are
+# not read by this script.
 # settings, project root (working directory), inputs and pipeline folders: src/config.R,
 # sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
 source("src/config.R")
@@ -149,7 +149,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
   setwd(path_store)
-  decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz.rds"))
+  decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz_cousec.rds"))
   decomp_aamne_name_sctr_aggregates_wwz_list=lapply(decomp_aamne_name_sctr_aggregates_wwz_data2load,readRDS)
 
   # reset initial setup
@@ -163,7 +163,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_name_sctr_aggregates_wwz %>%
     ungroup() %>% tibble::add_column(updated=Sys.Date()),
-    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
+    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz_cousec.rds")))
   # ##$##
 }
 
@@ -181,7 +181,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   # ##@## decomp_aamne_name_sctr_aggregates_wwz
   setwd(path_store)
-  decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz.rds"))
+  decomp_aamne_name_sctr_aggregates_wwz_data2load=list.files(pattern=paste0("decomp_aamne_",name_sctr_aggregates,"_[0-9]{4}_wwz_cousec.rds"))
   decomp_aamne_name_sctr_aggregates_wwz_list=lapply(decomp_aamne_name_sctr_aggregates_wwz_data2load,readRDS)
 
   # reset initial setup
@@ -195,7 +195,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
 
   saveRDS(decomp_aamne_name_sctr_aggregates_wwz %>%
     ungroup() %>% tibble::add_column(updated=Sys.Date()),
-    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz.rds")))
+    file=file.path(path_out, paste0("decomp_aamne_",name_sctr_aggregates,"_wwz_cousec.rds")))
   # ##$##
 }
 

@@ -18,9 +18,9 @@ cd ~/zipped
 # pipeline folder (pipeline_dir) from src/config.R: AAMNE_PIPELINE_DIR (default 2_pipeline); relative paths start at the project root
 eval "$(cd ~/r_aamne_wwz && Rscript src/config.R)"
 
-# Compress the project directory using tar and pigz (parallel gzip)
+# Compress the cousec results (*_wwz_cousec.rds in store/ and out/ of R_aamne_decompr, shared with cou and data prep) using tar and pigz (parallel gzip)
 # The -9 flag sets maximum compression, and -p $cores specifies the number of cores to use
-tar cf - "$pipeline_dir"/R_aamne_decompr_cousec | pigz -9 -p $cores > R_aamne_decompr_cousec.tar.gz
+tar cf - "$pipeline_dir"/R_aamne_decompr/store/*_wwz_cousec.rds "$pipeline_dir"/R_aamne_decompr/out/*_wwz_cousec.rds | pigz -9 -p $cores > R_aamne_decompr_cousec.tar.gz
 
 # Check if the compressed file exists and has content
 if [ -s R_aamne_decompr_cousec.tar.gz ]; then

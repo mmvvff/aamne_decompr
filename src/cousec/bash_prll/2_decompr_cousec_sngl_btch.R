@@ -24,7 +24,7 @@ library(conflicted)
 # ##$##
 
 # ##@## PREAMBLE: 2 Settings ####
-NAME <- "R_aamne_decompr_cousec"
+NAME <- "R_aamne_decompr"
 # settings, project root (working directory), inputs and pipeline folders: src/config.R,
 # sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
 source("src/config.R")
@@ -255,7 +255,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   saveRDS(decomp_aamne_sctr_aggregates_i_wwz,
     file=paste0(
       file.path(path_store,""),
-      "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz.rds"))
+      "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz_cousec.rds"))
 }
 
 # ##$##
@@ -295,7 +295,7 @@ for (idx in seq(nrow(vctr_sctr_aggregates))) {
   saveRDS(decomp_aamne_sctr_aggregates_i_wwz,
     file=paste0(
       file.path(path_store,""),
-      "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz.rds"))
+      "decomp_aamne_",name_sctr_aggregates,"_",i,"_wwz_cousec.rds"))
 }
 
 # ##$##

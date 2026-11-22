@@ -24,7 +24,7 @@ library(conflicted)
 # ##$##
 
 # ##@## PREAMBLE: 2 Settings ####
-NAME <- "R_aamne_decompr_cou"
+NAME <- "R_aamne_decompr"
 # settings, project root (working directory), inputs and pipeline folders: src/config.R,
 # sourced from the folder R starts in (the clone root; ~/r_aamne_wwz on Ubuntu)
 source("src/config.R")
@@ -34,7 +34,7 @@ source("src/config.R")
 
 # ##@## collect estimates: decomp_aamne_wwz
 setwd(path_store)
-decomp_aamne_wwz_data2load=list.files(pattern=paste0("decomp_aamne_[0-9]{4}_wwz.rds"))
+decomp_aamne_wwz_data2load=list.files(pattern=paste0("decomp_aamne_[0-9]{4}_wwz_cou.rds"))
 decomp_aamne_wwz_list=lapply(decomp_aamne_wwz_data2load,readRDS)
 
 # reset initial setup
